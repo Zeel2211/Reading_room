@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyPassword, generateToken, sessionCookieOptions } from "@/app/lib/auth";
+import { verifyPassword, generateToken, sessionCookieOptions, SESSION_TTL_MS } from "@/app/lib/auth";
 import { db } from "@/src/prisma/db";
 
 export async function POST(req: NextRequest) {

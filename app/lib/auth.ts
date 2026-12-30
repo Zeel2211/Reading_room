@@ -2,8 +2,8 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { db } from '@/src/prisma/db';
 
-const SESSION_COOKIE = 'reading_room_session';
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const SESSION_COOKIE = "reading_room_session";
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export function hashPassword(password: string): string {
     const salt = crypto.randomBytes(16).toString('hex');
