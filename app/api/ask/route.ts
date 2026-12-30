@@ -3,8 +3,14 @@ import { db } from "@/src/prisma/db";
 import { gettingResponse, SelectedBook } from "@/app/lib/gettingResponse";
 import { LEVELS, Level } from "@/app/lib/levels";
 import { rateLimit, clientIp } from "@/app/lib/rateLimit";
+import { getCurrentUser } from "@/app/lib/auth";
 
 export async function POST(req: NextRequest) {
+    const user = await getCurrentUser();
+    if (!user) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     const ip = clientIp(req);
     const limit = rateLimit(ip, { max: 30, windowMs: 60_000 });
     if (!limit.allowed) {
@@ -36,11 +42,12 @@ export async function POST(req: NextRequest) {
         let convId = conversationId;
         let isNewConversation = false;
 
-        // If no conversationId provided, create a new conversation
+        // If no conversationId provided, create a new conversation owned by this user
         if (!convId) {
             const title = trimmedQuestion.slice(0, 60);
             const conversation = await db.orm.public.Conversation.create({
                 title,
+                userId: user.id,
             });
             if (books.length > 0) {
                 const bookData = books.map((b) => ({ conversationId: conversation.id, bookId: b.bookId }));
@@ -49,9 +56,11 @@ export async function POST(req: NextRequest) {
             convId = conversation.id;
             isNewConversation = true;
         } else {
-            // Verify conversation exists and get its books
-            const existing = await db.orm.public.Conversation.where((c) => c.id.eq(convId)).first();
-            if (!existing) {
+            // Verify conversation exists and belongs to this user
+            const existing = await db.orm.public.Conversation
+                .where((c) => c.id.eq(convId))
+                .first();
+            if (!existing || existing.userId !== user.id) {
                 return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
             }
         }
@@ -72,6 +81,7 @@ export async function POST(req: NextRequest) {
         // Save user message
         await db.orm.public.Message.create({
             conversationId: convId!,
+            userId: user.id,
             role: "user",
             content: trimmedQuestion,
         });
@@ -82,6 +92,7 @@ export async function POST(req: NextRequest) {
         // Save assistant message with sources
         await db.orm.public.Message.create({
             conversationId: convId!,
+            userId: user.id,
             role: "assistant",
             content: answer,
             level,

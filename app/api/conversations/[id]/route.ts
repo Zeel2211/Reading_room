@@ -1,10 +1,15 @@
 import { connection, NextResponse } from "next/server";
 import { db } from "@/src/prisma/db";
+import { getCurrentUser } from "@/app/lib/auth";
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   await connection();
   const { id } = await params;
 
@@ -13,7 +18,7 @@ export async function GET(
       .where((c) => c.id.eq(id))
       .first();
 
-    if (!conversation) {
+    if (!conversation || conversation.userId !== user.id) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
 
@@ -22,7 +27,7 @@ export async function GET(
       db.orm.public.Message.where((m) => m.conversationId.eq(id)).all(),
     ]);
 
-    const sortedMessages = [...messages].sort((a, b) => 
+    const sortedMessages = [...messages].sort((a, b) =>
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
@@ -44,6 +49,10 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   await connection();
   const { id } = await params;
 
@@ -54,8 +63,10 @@ export async function PATCH(
       ? body.bookIds.map((x: unknown) => Number(x)).filter((x: number) => Number.isInteger(x) && x > 0)
       : undefined;
 
-    const existing = await db.orm.public.Conversation.where((c) => c.id.eq(id)).first();
-    if (!existing) {
+    const existing = await db.orm.public.Conversation
+      .where((c) => c.id.eq(id))
+      .first();
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
 
@@ -91,16 +102,24 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   await connection();
   const { id } = await params;
 
   try {
-    const existing = await db.orm.public.Conversation.where((c) => c.id.eq(id)).first();
-    if (!existing) {
+    const existing = await db.orm.public.Conversation
+      .where((c) => c.id.eq(id))
+      .first();
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
 
-    await db.orm.public.Conversation.where((c) => c.id.eq(id)).delete();
+    await db.orm.public.Conversation
+      .where((c) => c.id.eq(id))
+      .delete();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("CONVERSATION DELETE ERROR:", error);

@@ -1,11 +1,17 @@
 import { connection, NextResponse } from "next/server";
 import { db } from "@/src/prisma/db";
+import { getCurrentUser } from "@/app/lib/auth";
 
 export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   await connection();
   try {
     const conversations = await db.orm.public.Conversation
       .select("id", "title", "updatedAt", "createdAt")
+      .where((c) => c.userId.eq(user.id))
       .orderBy((c) => c.updatedAt.desc())
       .all();
 
@@ -31,6 +37,10 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   await connection();
   try {
     const body = await req.json();
@@ -39,6 +49,7 @@ export async function POST(req: Request) {
 
     const conversation = await db.orm.public.Conversation.create({
       title,
+      userId: user.id,
     });
 
     if (bookIds.length > 0) {

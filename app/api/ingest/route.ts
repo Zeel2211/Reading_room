@@ -4,8 +4,14 @@ import { generateEmbeddings } from "@/app/lib/generateEmbedding";
 import { storeChunks } from "@/app/lib/storeChunks";
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimit, clientIp } from "@/app/lib/rateLimit";
+import { getCurrentUser } from "@/app/lib/auth";
 
 export async function POST(req: NextRequest) {
+    const user = await getCurrentUser();
+    if (!user) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     const ip = clientIp(req);
     const limit = rateLimit(ip, { max: 10, windowMs: 60_000 });
     if (!limit.allowed) {
@@ -32,7 +38,7 @@ export async function POST(req: NextRequest) {
         const text = await extractPDFText(buffer);
         const chunks = await chunkText(text);
         const embeddings = await generateEmbeddings(chunks);
-        const bookId = await storeChunks(bookName, chunks, embeddings);
+        const bookId = await storeChunks(bookName, chunks, embeddings, user.id);
         console.log("Stored:", bookName, chunks.length, bookId);
 
         return NextResponse.json({

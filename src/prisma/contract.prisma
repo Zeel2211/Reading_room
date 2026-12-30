@@ -3,9 +3,36 @@ types {
   Embedding1536 = pgvector.Vector(1536)
 }
 
+model User {
+  id            String   @id @onCreate(uuid())
+  email         String   @unique
+  name          String?
+  image         String?
+  passwordHash  String
+  emailVerified DateTime?
+  createdAt     DateTime @onCreate(now())
+  updatedAt     DateTime @onCreate(now()) @onUpdate(now())
+  books         Book[]
+  conversations Conversation[]
+  messages      Message[]
+  sessions      Session[]
+}
+
+model Session {
+  id           String   @id @onCreate(uuid())
+  userId       String
+  token        String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @onCreate(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 model Book {
   id       Int    @unique @default(autoincrement())
   bookName String
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks   Chunks[]
 }
 
 model Chunks {
@@ -13,16 +40,18 @@ model Chunks {
   bookId    Int
   content   String
   embedding Embedding1536
-  book      Book          @relation(fields: [bookId], references: [id])
+  book      Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
 }
 
 model Conversation {
   id        String   @id @onCreate(uuid())
   title     String
+  userId    String
   createdAt DateTime @onCreate(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
   messages  Message[]
   books     ConversationBook[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ConversationBook {
@@ -38,10 +67,12 @@ model ConversationBook {
 model Message {
   id             Int        @unique @default(autoincrement())
   conversationId String
+  userId         String
   role           String     // "user" | "assistant"
   content        String
   level          String?    // thinking level used for the answer
   sources        Json?      // [{n, bookId, bookName, chunkId, content}]
   createdAt      DateTime   @default(now())
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

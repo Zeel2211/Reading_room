@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "from": "1d572603c883848d0af185640e0782e90a4b7c0afde0bc9982813a9bbbdd7e0a",
+  "to": "1dcfb6afd26df0b4be6779b70dcb8ca2e3818c290c505f593ad3ba67cc84fab8",
+  "providedInvariants": [],
+  "createdAt": "2026-12-30T00:00:00.000Z",
+  "migrationHash": "add-auth-user-scoping-20261230"
+}
