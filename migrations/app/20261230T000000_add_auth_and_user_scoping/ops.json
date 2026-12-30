@@ -16,7 +16,9 @@
       {
         "description": "ensure table \"User\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"User\""],
+        "params": [
+          "\"public\".\"User\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "table \"User\""
@@ -34,53 +36,14 @@
       {
         "description": "verify table \"User\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": ["\"public\".\"User\"", "r", "p"],
+        "params": [
+          "\"public\".\"User\"",
+          "r",
+          "p"
+        ],
         "expectation": {
           "expects": "present",
           "object": "table \"User\""
-        }
-      }
-    ]
-  },
-  {
-    "id": "table.Session",
-    "label": "Create table \"Session\"",
-    "summary": "Creates table \"Session\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "Session"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"Session\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"Session\""],
-        "expectation": {
-          "expects": "absent",
-          "object": "table \"Session\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"Session\"",
-        "sql": "CREATE TABLE \"public\".\"Session\" (\n  \"id\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  \"token\" text NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"Session\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": ["\"public\".\"Session\"", "r", "p"],
-        "expectation": {
-          "expects": "present",
-          "object": "table \"Session\""
         }
       }
     ]
@@ -102,7 +65,11 @@
       {
         "description": "ensure constraint \"User_email_key\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": ["User_email_key", "public", "\"public\".\"User\""],
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "constraint \"User_email_key\" on \"User\""
@@ -119,7 +86,62 @@
       {
         "description": "verify unique constraint \"User_email_key\" exists on (email)",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
-        "params": ["User_email_key", "public", "\"public\".\"User\"", "u", "[\"email\"]"]
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.Session",
+    "label": "Create table \"Session\"",
+    "summary": "Creates table \"Session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Session\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Session\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Session\"",
+        "sql": "CREATE TABLE \"public\".\"Session\" (\n  \"id\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  \"token\" text NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Session\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Session\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Session\""
+        }
       }
     ]
   },
@@ -140,7 +162,11 @@
       {
         "description": "ensure constraint \"Session_token_key\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": ["Session_token_key", "public", "\"public\".\"Session\""],
+        "params": [
+          "Session_token_key",
+          "public",
+          "\"public\".\"Session\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "constraint \"Session_token_key\" on \"Session\""
@@ -157,14 +183,68 @@
       {
         "description": "verify unique constraint \"Session_token_key\" exists on (token)",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
-        "params": ["Session_token_key", "public", "\"public\".\"Session\"", "u", "[\"token\"]"]
+        "params": [
+          "Session_token_key",
+          "public",
+          "\"public\".\"Session\"",
+          "u",
+          "[\"token\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Session.Session_userId_idx",
+    "label": "Create index \"Session_userId_idx\" on \"Session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Session_userId_idx",
+        "table": "Session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Session_userId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Session_userId_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Session_userId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Session_userId_idx\"",
+        "sql": "CREATE INDEX \"Session_userId_idx\" ON \"public\".\"Session\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Session_userId_idx\" exists on \"Session\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Session_userId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"Session\"",
+          "btree",
+          "[\"userId\"]"
+        ]
       }
     ]
   },
   {
     "id": "column.Book.userId",
-    "label": "Add column \"userId\" to \"Book\"",
-    "summary": "Adds column \"userId\" to \"Book\"",
+    "label": "Add column userId to Book",
+    "summary": "Adds column userId to table Book",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
@@ -177,30 +257,70 @@
     },
     "precheck": [
       {
-        "description": "ensure column \"Book\".\"userId\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Book", "userId"],
+        "description": "ensure column \"userId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Book",
+          "userId"
+        ],
         "expectation": {
           "expects": "absent",
-          "object": "column \"Book\".\"userId\""
+          "object": "column \"userId\" on \"Book\""
+        }
+      },
+      {
+        "description": "ensure table \"Book\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Book\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Book",
+            "column": "userId",
+            "reason": "newField"
+          }
         }
       }
     ],
     "execute": [
       {
-        "description": "add column \"userId\" to \"Book\"",
+        "description": "add column \"userId\"",
         "sql": "ALTER TABLE \"public\".\"Book\" ADD COLUMN \"userId\" text NOT NULL"
       }
     ],
     "postcheck": [
       {
-        "description": "verify column \"Book\".\"userId\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Book", "userId"],
+        "description": "verify column \"userId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Book",
+          "userId"
+        ],
         "expectation": {
           "expects": "present",
-          "object": "column \"Book\".\"userId\""
+          "object": "column \"userId\" on \"Book\""
         }
+      },
+      {
+        "description": "verify column \"userId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Book",
+          "userId",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"userId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Book",
+          "userId",
+          "text"
+        ]
       }
     ]
   },
@@ -221,7 +341,11 @@
       {
         "description": "ensure FK \"Book_userId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": ["Book_userId_fkey", "public", "\"public\".\"Book\""],
+        "params": [
+          "Book_userId_fkey",
+          "public",
+          "\"public\".\"Book\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "FK \"Book_userId_fkey\" on \"Book\""
@@ -238,14 +362,24 @@
       {
         "description": "verify FK \"Book_userId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": ["Book_userId_fkey", "public", "\"public\".\"Book\"", "f", "[\"userId\"]", "\"public\".\"User\"", "[\"id\"]", "c", "a"]
+        "params": [
+          "Book_userId_fkey",
+          "public",
+          "\"public\".\"Book\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
       }
     ]
   },
   {
     "id": "column.Conversation.userId",
-    "label": "Add column \"userId\" to \"Conversation\"",
-    "summary": "Adds column \"userId\" to \"Conversation\"",
+    "label": "Add column userId to Conversation",
+    "summary": "Adds column userId to table Conversation",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
@@ -258,30 +392,70 @@
     },
     "precheck": [
       {
-        "description": "ensure column \"Conversation\".\"userId\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Conversation", "userId"],
+        "description": "ensure column \"userId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Conversation",
+          "userId"
+        ],
         "expectation": {
           "expects": "absent",
-          "object": "column \"Conversation\".\"userId\""
+          "object": "column \"userId\" on \"Conversation\""
+        }
+      },
+      {
+        "description": "ensure table \"Conversation\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Conversation\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Conversation",
+            "column": "userId",
+            "reason": "newField"
+          }
         }
       }
     ],
     "execute": [
       {
-        "description": "add column \"userId\" to \"Conversation\"",
+        "description": "add column \"userId\"",
         "sql": "ALTER TABLE \"public\".\"Conversation\" ADD COLUMN \"userId\" text NOT NULL"
       }
     ],
     "postcheck": [
       {
-        "description": "verify column \"Conversation\".\"userId\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Conversation", "userId"],
+        "description": "verify column \"userId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Conversation",
+          "userId"
+        ],
         "expectation": {
           "expects": "present",
-          "object": "column \"Conversation\".\"userId\""
+          "object": "column \"userId\" on \"Conversation\""
         }
+      },
+      {
+        "description": "verify column \"userId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Conversation",
+          "userId",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"userId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Conversation",
+          "userId",
+          "text"
+        ]
       }
     ]
   },
@@ -302,7 +476,11 @@
       {
         "description": "ensure FK \"Conversation_userId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": ["Conversation_userId_fkey", "public", "\"public\".\"Conversation\""],
+        "params": [
+          "Conversation_userId_fkey",
+          "public",
+          "\"public\".\"Conversation\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "FK \"Conversation_userId_fkey\" on \"Conversation\""
@@ -319,14 +497,24 @@
       {
         "description": "verify FK \"Conversation_userId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": ["Conversation_userId_fkey", "public", "\"public\".\"Conversation\"", "f", "[\"userId\"]", "\"public\".\"User\"", "[\"id\"]", "c", "a"]
+        "params": [
+          "Conversation_userId_fkey",
+          "public",
+          "\"public\".\"Conversation\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
       }
     ]
   },
   {
     "id": "column.Message.userId",
-    "label": "Add column \"userId\" to \"Message\"",
-    "summary": "Adds column \"userId\" to \"Message\"",
+    "label": "Add column userId to Message",
+    "summary": "Adds column userId to table Message",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
@@ -339,30 +527,70 @@
     },
     "precheck": [
       {
-        "description": "ensure column \"Message\".\"userId\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Message", "userId"],
+        "description": "ensure column \"userId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "userId"
+        ],
         "expectation": {
           "expects": "absent",
-          "object": "column \"Message\".\"userId\""
+          "object": "column \"userId\" on \"Message\""
+        }
+      },
+      {
+        "description": "ensure table \"Message\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Message\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Message",
+            "column": "userId",
+            "reason": "newField"
+          }
         }
       }
     ],
     "execute": [
       {
-        "description": "add column \"userId\" to \"Message\"",
+        "description": "add column \"userId\"",
         "sql": "ALTER TABLE \"public\".\"Message\" ADD COLUMN \"userId\" text NOT NULL"
       }
     ],
     "postcheck": [
       {
-        "description": "verify column \"Message\".\"userId\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE \"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3) AS \"result\"",
-        "params": ["public", "Message", "userId"],
+        "description": "verify column \"userId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "userId"
+        ],
         "expectation": {
           "expects": "present",
-          "object": "column \"Message\".\"userId\""
+          "object": "column \"userId\" on \"Message\""
         }
+      },
+      {
+        "description": "verify column \"userId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "userId",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"userId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "userId",
+          "text"
+        ]
       }
     ]
   },
@@ -383,7 +611,11 @@
       {
         "description": "ensure FK \"Message_userId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": ["Message_userId_fkey", "public", "\"public\".\"Message\""],
+        "params": [
+          "Message_userId_fkey",
+          "public",
+          "\"public\".\"Message\""
+        ],
         "expectation": {
           "expects": "absent",
           "object": "FK \"Message_userId_fkey\" on \"Message\""
@@ -400,7 +632,17 @@
       {
         "description": "verify FK \"Message_userId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": ["Message_userId_fkey", "public", "\"public\".\"Message\"", "f", "[\"userId\"]", "\"public\".\"User\"", "[\"id\"]", "c", "a"]
+        "params": [
+          "Message_userId_fkey",
+          "public",
+          "\"public\".\"Message\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
       }
     ]
   }

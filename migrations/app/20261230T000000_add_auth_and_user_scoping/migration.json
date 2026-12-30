@@ -4,5 +4,5 @@
   "to": "1dcfb6afd26df0b4be6779b70dcb8ca2e3818c290c505f593ad3ba67cc84fab8",
   "providedInvariants": [],
   "createdAt": "2026-12-30T00:00:00.000Z",
-  "migrationHash": "add-auth-user-scoping-20261230"
+  "migrationHash": "842c84a2feae0e3e4c22a4cb5f5932c795aaa8f16c91ea66bd4e8c62454e6e2d"
 }
