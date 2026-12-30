@@ -85,6 +85,15 @@ The app currently has:
 
 Add auth, rate limiting, and per-user scoping before exposing the app publicly.
 
+## Known deployment blockers
+
+Do not deploy publicly until these are resolved:
+
+1. **No authentication / no user isolation.** Anyone can upload, ask, and read. There is no `User` model, so `Book`, `Conversation`, and `Message` are not scoped to a user — one user can read another's documents. `/api/books` returns every book. Add auth + per-user scoping before public exposure (architectural change).
+2. **No rate limiting** on `/api/ingest` or `/api/ask`.
+3. **4.5 MB upload ceiling + possible >300s indexing.** `/api/ingest` reads the whole PDF into memory and Vercel serverless functions cap request payloads at ~4.5 MB; embedding/indexing a large book can also exceed the 300-second serverless timeout. Large books need direct-to-object-storage upload plus a background indexing job (storage/AI change).
+4. **Migrations unverified against a real database.** No local PostgreSQL is available in this environment, so the migrations under `migrations/` have not been applied to an empty test/Neon database. Apply them to an empty Neon DB before deploy — never against a database holding real data.
+
 ## Scripts
 
 - `npm run dev` — dev server (Turbopack)
