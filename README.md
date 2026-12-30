@@ -4,7 +4,7 @@ Upload PDFs/books, ask questions about them, and get answers grounded in the boo
 
 ## What the app does
 
-- **Upload a PDF** (`/api/ingest`): the file is read in memory, its text extracted, split into chunks, embedded with the NVIDIA `nemotron-3.5-embed-1b` model, and stored in Postgres with the `pgvector` extension. The PDF itself is **not** saved to disk — only extracted chunks and their vectors live in the database.
+- **Upload a PDF** (`/api/ingest`): the file is read in memory, its text extracted, split into chunks, embedded with the NVIDIA `nemotron-3.5-embed-1b` model, and stored in Postgres with the `pgvector` extension. The PDF itself is **not** saved to disk — only extracted chunks and their vectors live in the database. Files up to 4.5 MB are uploaded directly; larger files go to Vercel Blob storage first, then are indexed in the background via `POST /api/index`.
 - **Ask a question** (`/api/ask`): the question is embedded, the most relevant chunks are retrieved by cosine similarity across the books attached to a conversation, and an answer is generated with `nemotron-3.5-super-vl-120b-a12b`, citing the excerpts used.
 - **Conversations**: create, list, rename, and delete conversations; attach up to 5 books per conversation; conversation history is carried into follow-up questions.
 - **Thinking levels**: `summary`, `thinking`, `high`, `deep` — control retrieval budget, number of search queries, and whether a "collect notes then answer" pass is used.
@@ -55,8 +55,9 @@ Then open `http://localhost:3000`.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `DATABASE_URL` | Yes | PostgreSQL connection string (Postgres 15+), e.g. `postgresql://user:pass@host:5432/db?sslmode=require` |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (Postgres 15+), e.g. `postgresql://user:***@host:5432/db?sslmode=require` |
 | `NVIDIA_API_KEY` | Yes | API key for `https://integrate.api.nvidia.com/v1` (embedding + chat) |
+| `BLOB_READ_WRITE_TOKEN` | No | Vercel Blob token for storing PDFs >4.5 MB (get from Vercel dashboard Storage > Blob) |
 
 Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 
@@ -82,24 +83,30 @@ The app now has:
 
 Remaining gaps before public exposure:
 
-- **Frontend auth UI** — login/register forms need to be added to the client (the API routes are protected but the UI currently assumes an authenticated session).
 - No OAuth / social login providers.
 
 ## Deployment (Vercel + Neon)
 
 1. Create a Neon Postgres database (with `pgvector` enabled) and get its connection string.
 2. Import this repo into GitHub, then import into Vercel and connect it to your branch.
-3. Add `DATABASE_URL` and `NVIDIA_API_KEY` to the Vercel project environment variables.
+3. Add `DATABASE_URL`, `NVIDIA_API_KEY`, and `BLOB_READ_WRITE_TOKEN` to the Vercel project environment variables.
 4. Apply the migrations to the empty Neon database before/at deploy (see `migrations/`).
 5. Deploy.
+
+### Vercel-specific limitations (from the code)
+
+- **Uploads:** `/api/ingest` reads the whole PDF into memory and is limited to **4.5 MB** (Vercel serverless payload ceiling). Larger files: create a book record via `POST /api/ingest` with a `blobUrl` (status: `uploading`), upload the PDF to Vercel Blob, then call `POST /api/index` to index in the background.
+- **Storage:** nothing is written to local disk; chunks/vectors live in Postgres, which works on Vercel via Neon. Large PDFs can be staged in Vercel Blob.
+- **No localhost:** the AI calls go to `https://integrate.api.nvidia.com/v1` (not Ollama/localhost).
+- **Runtime:** background indexing via `/api/index` still runs in a serverless function and can exceed the 300-second timeout for very large books. Keep books reasonably sized.
+- **Prisma:** this is Prisma ORM v8 — the contract is committed, so there is no separate `prisma generate` step required at build time.
 
 ## Known deployment blockers
 
 Do not deploy publicly until these are resolved:
 
-1. **Frontend auth UI** — the API routes require authentication, but the client UI (`app/page.tsx`) does not yet have login/register forms or auth state handling. Add these before users can sign in.
-2. **4.5 MB upload ceiling + possible >300s indexing.** `/api/ingest` reads the whole PDF into memory and Vercel serverless functions cap request payloads at ~4.5 MB; embedding/indexing a large book can also exceed the 300-second serverless timeout. Large books need direct-to-object-storage upload plus a background indexing job (storage/AI change).
-3. **Migrations unverified against a real database.** No local PostgreSQL is available in this environment, so the migrations under `migrations/` have not been applied to an empty test/Neon database. Apply them to an empty Neon DB before deploy — never against a database holding real data.
+1. **Auth, rate limiting, per-user scoping, blob storage + background indexing** — done: all implemented and committed.
+2. **Migrations unverified against a real database.** No local PostgreSQL is available in this environment, so the migrations under `migrations/` have not been applied to an empty test/Neon database. Apply them to an empty Neon DB before deploy — never against a database holding real data.
 
 ## Scripts
 
