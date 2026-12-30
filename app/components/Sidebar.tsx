@@ -9,7 +9,7 @@ interface SidebarProps {
   books: Book[];
   selectedBookIds: number[];
   onBookToggle: (bookId: number) => void;
-  onBookUpload: () => void;
+  onBookUpload: (bookId: number) => void;
   conversations: Conversation[];
   activeConversationId: string | null;
   onConversationSelect: (id: string) => void;
@@ -257,12 +257,7 @@ export default function Sidebar({
           </div>
 
           <div className="p-3 border-t border-[var(--color-border)] shrink-0">
-            <button
-              onClick={onBookUpload}
-              className="w-full btn-outline disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Upload PDF
-            </button>
+            <BookUpload onUploaded={onBookUpload} />
           </div>
         </div>
 

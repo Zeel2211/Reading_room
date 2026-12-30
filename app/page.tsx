@@ -445,11 +445,16 @@ function HomeContent() {
     }
   };
 
-  const handleBookUpload = async () => {
-    // Trigger file input click via BookUpload component (handled inside Sidebar)
-    // The Sidebar's BookUpload calls onBookUpload with the new bookId
-    // We just need to refresh books list after upload
+  const handleBookUpload = async (bookId?: number) => {
     await fetchBooks();
+    if (bookId !== undefined) {
+      setActiveConversation((prev) => {
+        if (!prev) return prev;
+        return prev.bookIds.includes(bookId)
+          ? prev
+          : { ...prev, bookIds: [...prev.bookIds, bookId] };
+      });
+    }
   };
 
   const handleAsk = async (question: string) => {
@@ -623,7 +628,7 @@ function HomeContent() {
                     Upload a PDF to start
                   </p>
                   <button
-                    onClick={handleBookUpload}
+                    onClick={() => handleBookUpload()}
                     className="w-full btn-outline"
                   >
                     Upload PDF
