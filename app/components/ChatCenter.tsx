@@ -12,16 +12,10 @@ interface ChatCenterProps {
   isLoading: boolean;
   onAsk: (question: string) => void;
   messages: Message[];
-  popoverOpen: boolean;
-  onPopoverToggle: (open: boolean) => void;
-  onBookToggle: (bookId: number) => void;
-  getBookDotColor: (libraryIndex: number) => string;
-  getBookChipColor: (libraryIndex: number) => string;
-  getBookBgColor: (libraryIndex: number) => string;
-  cleanBookName: (name: string) => string;
-  getBookAuthor: (name: string) => string;
   selectedMessageId: number | null;
-  onMessageSelect: (messageId: number, sources: Source[]) => void;
+  onMessageSelect: (messageId: number) => void;
+  hasBooks: boolean;
+  hasBooksSelected: boolean;
 }
 
 const LEVELS = {
@@ -40,18 +34,13 @@ export default function ChatCenter({
   isLoading,
   onAsk,
   messages,
-  popoverOpen,
-  onPopoverToggle,
-  onBookToggle,
-  getBookDotColor,
-  getBookChipColor,
-  getBookBgColor,
-  cleanBookName,
-  getBookAuthor,
   selectedMessageId,
   onMessageSelect,
+  hasBooks,
+  hasBooksSelected,
 }: ChatCenterProps) {
   const [question, setQuestion] = useState("");
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -74,27 +63,27 @@ export default function ChatCenter({
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
-        onPopoverToggle(false);
+        setPopoverOpen(false);
       }
     }
     if (popoverOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [popoverOpen, onPopoverToggle]);
+  }, [popoverOpen]);
 
   // Close popover on Escape
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape" && popoverOpen) {
-        onPopoverToggle(false);
+        setPopoverOpen(false);
       }
     }
     if (popoverOpen) {
       document.addEventListener("keydown", handleEscape);
     }
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [popoverOpen, onPopoverToggle]);
+  }, [popoverOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -136,12 +125,11 @@ export default function ChatCenter({
           ? JSON.parse(assistant.sources)
           : assistant.sources
         : [];
-      const bookIds = activeConversationId ? selectedBookIds : [];
       turns.push({
         user: messages[i],
         assistant,
         passageCount: sources.length,
-        bookIds,
+        bookIds: selectedBookIds,
       });
     }
   }
@@ -151,70 +139,66 @@ export default function ChatCenter({
       {/* Messages Area */}
       <div
         ref={messagesContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto px-[56px] py-[36px] pb-[24px]"
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-6"
         role="log"
         aria-live="polite"
         aria-label="Conversation"
       >
-        <div className="max-w-[740px] mx-auto">
+        <div className="max-w-[760px] mx-auto">
           {isLoading && messages.length === 0 && (
             <div className="flex items-center justify-center py-4">
               <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-                <div className="w-4 h-4 border-2 border-[var(--color-border)] border-t-[var(--color-accent)] rounded-full animate-spin" />
+                <div
+                  className="w-4 h-4 border-2 border-[var(--color-border)] border-t-[var(--color-accent)] rounded-full animate-spin"
+                />
                 <span>
                   {level === "deep"
-                    ? "Thinking deeply, this can take about a minute..."
-                    : "Searching the books..."}
+                    ? "Thinking deeply, this can take about a minute…"
+                    : "Searching the books…"}
                 </span>
               </div>
             </div>
           )}
 
           {!isLoading && messages.length === 0 && !activeConversationId && (
-            <div className="flex h-full items-center justify-center">
-              <div className="text-center px-6 animate-fade-in">
-                <svg
-                  className="mx-auto mb-4 w-12 h-12 text-[var(--color-border)]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                  />
-                </svg>
-                <p className="text-[var(--color-text-secondary)]">
+            <div className="flex h-full items-center justify-center text-center px-6 animate-fade-in">
+              {!hasBooks && (
+                <div>
+                  <p className="text-[var(--color-text-secondary)] font-medium mb-2">
+                    Upload a PDF to start
+                  </p>
+                </div>
+              )}
+              {hasBooks && (
+                <p className="text-[var(--color-text-secondary)] font-medium">
                   Select a conversation or start a new chat
                 </p>
-              </div>
+              )}
             </div>
           )}
 
-          {!isLoading && messages.length === 0 && activeConversationId && selectedBookIds.length === 0 && (
-            <div className="flex h-full items-center justify-center">
-              <p className="text-[var(--color-text-muted)] text-center px-6">
-                Select at least one book to start asking questions
-              </p>
-            </div>
-          )}
+          {!isLoading &&
+            messages.length === 0 &&
+            activeConversationId &&
+            !hasBooksSelected && (
+              <div className="flex h-full items-center justify-center text-center px-6 animate-fade-in">
+                <div>
+                  <p className="text-[var(--color-text-secondary)] font-medium mb-2">
+                    Select at least one book
+                  </p>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Choose books from the library on the left to start asking
+                    questions.
+                  </p>
+                </div>
+              </div>
+            )}
 
           {turns.map((turn, turnIndex) => (
             <Turn
               key={turn.user.id}
               turn={turn}
-              turnIndex={turnIndex}
               isLast={turnIndex === turns.length - 1}
-              selectedMessageId={selectedMessageId}
-              onMessageSelect={onMessageSelect}
-              getBookDotColor={getBookDotColor}
-              getBookChipColor={getBookChipColor}
-              getBookBgColor={getBookBgColor}
-              cleanBookName={cleanBookName}
-              getBookAuthor={getBookAuthor}
               books={books}
               level={level}
             />
@@ -223,8 +207,8 @@ export default function ChatCenter({
       </div>
 
       {/* Composer */}
-      <div className="flex-none px-[56px] pb-[24px]">
-        <div className="composer relative max-w-[740px] mx-auto bg-[var(--color-composer)] border border-[var(--color-border-strong)] rounded-[18px] p-[14px]">
+      <div className="composer sticky bottom-0 z-10 bg-[var(--color-composer)] border-t border-[var(--color-border)] px-4 pt-4 pb-6">
+        <div className="composer-inner max-w-[760px] mx-auto bg-[var(--color-composer)] border border-[var(--color-border-strong)] rounded-[18px] p-[14px]">
           {/* Books Popover */}
           <div
             ref={popoverRef}
@@ -232,7 +216,9 @@ export default function ChatCenter({
             role="dialog"
             aria-label="Choose books"
           >
-            <div className="label px-[10px] py-[8px] pb-[6px]">Books for this chat</div>
+            <div className="label px-[10px] py-[8px] pb-[6px]">
+              Books for this chat
+            </div>
             {books.map((book, libraryIndex) => {
               const isSelected = selectedBookIds.includes(book.bookId);
               const dotColor = getBookDotColor(libraryIndex);
@@ -246,7 +232,6 @@ export default function ChatCenter({
                     checked={isSelected}
                     onChange={() => {
                       if (!isSelected && selectedBookIds.length >= 5) return;
-                      onBookToggle(book.bookId);
                     }}
                     className="box"
                   />
@@ -279,22 +264,49 @@ export default function ChatCenter({
                 className="chip-books flex items-center gap-[8px] px-[11px] py-[7px] border border-[var(--color-outline)] rounded-[10px] bg-transparent text-[var(--color-ink)] text-[13px] font-medium font-ui"
                 aria-haspopup="dialog"
                 aria-expanded={popoverOpen}
-                onClick={() => onPopoverToggle(!popoverOpen)}
+                onClick={() => setPopoverOpen(!popoverOpen)}
               >
                 <span className="composer-dots">
                   {selectedBooks.slice(0, 3).map((book, _idx) => (
                     <i
                       key={book.bookId}
-                      style={{ backgroundColor: getBookDotColor(books.findIndex(b => b.bookId === book.bookId)) }}
+                      style={{
+                        backgroundColor:
+                          getBookDotColor(
+                            books.findIndex((b) => b.bookId === book.bookId)
+                          ),
+                      }}
                       aria-hidden="true"
                     />
                   ))}
                   {selectedBooks.length > 3 && (
-                    <i style={{ backgroundColor: getBookDotColor(books.findIndex(b => b.bookId === selectedBooks[3].bookId)) }} aria-hidden="true" />
+                    <i
+                      style={{
+                        backgroundColor:
+                          getBookDotColor(
+                            books.findIndex(
+                              (b) => b.bookId === selectedBooks[3].bookId
+                            )
+                          ),
+                      }}
+                      aria-hidden="true"
+                    />
                   )}
                 </span>
-                <span>{selectedBooks.length} {selectedBooks.length === 1 ? "book" : "books"}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <span>
+                  {selectedBooks.length} {selectedBooks.length === 1 ? "book" : "books"}
+                </span>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="M6 9l6 6 6-6" />
                 </svg>
               </button>
@@ -304,11 +316,7 @@ export default function ChatCenter({
                     key={lvl}
                     type="button"
                     onClick={() => onLevelChange(lvl)}
-                    className={`px-[12px] py-[7px] rounded-[8px] text-[13px] font-medium font-ui transition-colors ${
-                      level === lvl
-                        ? "bg-[var(--color-ink)] text-[var(--color-page)]"
-                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-ink)]"
-                    }`}
+                    className={`px-[12px] py-[7px] rounded-[8px] text-[13px] font-medium font-ui transition-colors ${level === lvl ? "bg-[var(--color-ink)] text-[var(--color-composer)]" : "text-[var(--color-text-secondary)] hover:text-[var(--color-ink)]"}`}
                     aria-pressed={level === lvl}
                   >
                     {LEVELS[lvl].label}
@@ -319,11 +327,25 @@ export default function ChatCenter({
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={selectedBookIds.length === 0 || !question.trim() || isLoading}
-              className="send w-[40px] h-[40px] rounded-full border-0 bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center justify-center transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={
+                selectedBookIds.length === 0 ||
+                !question.trim() ||
+                isLoading
+              }
+              className="send w-[40px] h-[40px] rounded-full border-0 bg-[var(--color-primary)] text-[var(--color-primary-text)] flex items-center justify-center transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label="Send question"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
             </button>
@@ -341,31 +363,18 @@ interface TurnProps {
     passageCount: number;
     bookIds: number[];
   };
-  turnIndex: number;
   isLast: boolean;
-  selectedMessageId: number | null;
-  onMessageSelect: (messageId: number, sources: Source[]) => void;
-  getBookDotColor: (libraryIndex: number) => string;
-  getBookChipColor: (libraryIndex: number) => string;
-  getBookBgColor: (libraryIndex: number) => string;
-  cleanBookName: (name: string) => string;
-  getBookAuthor: (name: string) => string;
   books: Book[];
   level: "summary" | "thinking" | "high" | "deep";
 }
 
 function Turn({
   turn,
-  turnIndex,
   isLast,
-  getBookDotColor,
-  getBookChipColor,
-  getBookBgColor,
-  cleanBookName,
   books,
   level,
 }: TurnProps) {
-  const { user, assistant, passageCount, bookIds } = turn;
+  const { user, assistant, passageCount } = turn;
   const [passagesOpen, setPassagesOpen] = useState(false);
   const [highlightedCitation, setHighlightedCitation] = useState<number | null>(null);
 
@@ -375,8 +384,7 @@ function Turn({
       : assistant.sources
     : [];
 
-  // Build asking across pills from bookIds (library order)
-  const askingPills = bookIds
+  const askingPills = turn.bookIds
     .map((bookId) => {
       const book = books.find((b) => b.bookId === bookId);
       if (!book) return null;
@@ -402,7 +410,8 @@ function Turn({
   };
 
   return (
-    <section className={`turn pb-[30px] ${isLast ? "border-b-0" : "border-b border-[var(--color-border)]"} ${turnIndex === 0 ? "pt-0" : "pt-[30px]"}`}>
+    <section className={`turn pb-[30px] ${isLast ? "border-b-0" : "border-b border-[var(--color-border)]"}`}
+    >
       <div className="asking flex flex-wrap items-center gap-[8px] text-[13px] font-ui text-[var(--color-text-muted)]">
         Asking across {askingPills}
       </div>
@@ -410,19 +419,17 @@ function Turn({
         {user.content}
       </h2>
       <div className="meta text-[13px] font-ui text-[var(--color-text-muted)]">
-        {level === "deep" ? "Deep thinking" : level.charAt(0).toUpperCase() + level.slice(1)} · {passageCount} passage{passageCount !== 1 ? "s" : ""} read from {bookIds.length} book{bookIds.length !== 1 ? "s" : ""}
+        {level === "deep" ? "Deep thinking" : level.charAt(0).toUpperCase() + level.slice(1)} · {passageCount} passage{passageCount !== 1 ? "s" : ""} read from {turn.bookIds.length} book{turn.bookIds.length !== 1 ? "s" : ""}
       </div>
       {assistant && (
-      <div className="answer font-serif text-[18px] leading-[1.75] text-[var(--color-text)] mt-[18px]">
-      <AnswerWithCitations
-        content={assistant.content}
-        sources={sources}
-        onCitationClick={handleCitationClick}
-        books={books}
-        getBookChipColor={getBookChipColor}
-        getBookBgColor={getBookBgColor}
-      />
-      </div>
+        <div className="answer font-serif text-[18px] leading-[1.75] text-[var(--color-text)] mt-[18px]">
+          <AnswerWithCitations
+            content={assistant.content}
+            sources={sources}
+            onCitationClick={handleCitationClick}
+            books={books}
+          />
+        </div>
       )}
       <button
         className="pbtn inline-flex items-center gap-[8px] px-[12px] py-[6px] border border-[var(--color-border)] rounded-full bg-transparent text-[var(--color-text-secondary)] text-[13px] font-medium font-ui mt-[18px]"
@@ -430,29 +437,40 @@ function Turn({
         onClick={() => setPassagesOpen(!passagesOpen)}
       >
         Passages used ({passageCount})
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: passagesOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }} aria-hidden="true">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ transform: passagesOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
+          aria-hidden="true"
+        >
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
       {passagesOpen && (
         <div className="plist">
-          {sources.map((source: Source, idx: number) => (
+          {sources.map((source: Source) => (
             <div
               key={source.n}
               className={`p-item ${highlightedCitation === source.n ? "hl" : ""}`}
               onClick={() => setHighlightedCitation(source.n)}
             >
               <span
-                className={`n cite-${books.findIndex((b: Book) => b.bookId === source.bookId) % 5}`}
+                className={`n cite-${books.findIndex((b) => b.bookId === source.bookId) % 5}`}
                 style={{
-                  color: getBookChipColor(books.findIndex((b: Book) => b.bookId === source.bookId)),
-                  backgroundColor: getBookBgColor(books.findIndex((b: Book) => b.bookId === source.bookId)),
+                  color: getBookChipColor(books.findIndex((b) => b.bookId === source.bookId)),
+                  backgroundColor: getBookBgColor(books.findIndex((b) => b.bookId === source.bookId)),
                 }}
               >
                 {source.n}
               </span>
               <div>
-                <div className="src font-semibold text-[12px] font-ui" style={{ color: getBookChipColor(books.findIndex((b: Book) => b.bookId === source.bookId)) }}>
+                <div className="src font-semibold text-[12px] font-ui" style={{ color: getBookChipColor(books.findIndex((b) => b.bookId === source.bookId)) }}>
                   {cleanBookName(source.bookName)}
                 </div>
                 <div className="txt text-[14px] leading-[1.55] font-ui text-[var(--color-text-secondary)] mt-[2px]">
@@ -472,22 +490,15 @@ function AnswerWithCitations({
   sources,
   onCitationClick,
   books,
-  getBookChipColor,
-  getBookBgColor,
 }: {
   content: string;
   sources: Source[];
   onCitationClick: (n: number) => void;
   books: Book[];
-  getBookChipColor: (libraryIndex: number) => string;
-  getBookBgColor: (libraryIndex: number) => string;
 }) {
-  // Replace [n] patterns with clickable citation spans
-  // First, strip whitespace before [n] to keep citations attached to preceding word
   let html = content.replace(/\s+(\[\d+\])/g, '$1');
 
   const citationRegex = /\[(\d+)\]/g;
-
   html = html.replace(citationRegex, (match, numStr) => {
     const num = parseInt(numStr, 10);
     const source = sources.find((s) => s.n === num);
@@ -497,20 +508,16 @@ function AnswerWithCitations({
     return `<span class="cite cite-${libraryIndex % 5}" style="color:${chipColor};background:${bgColor}" data-citation="${num}">${num}</span>`;
   });
 
-  // Convert simple markdown to HTML
-  // Handle paragraphs, strong, emphasis
   html = html
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/\n\n/g, '</p><p>')
     .replace(/\n/g, '<br />');
 
-  // Wrap in paragraphs if not already
   if (!html.startsWith('<p>')) {
     html = '<p>' + html + '</p>';
   }
 
-  // Use dangerouslySetInnerHTML for the processed HTML
   const handleClick = (e: React.MouseEvent<HTMLSpanElement>) => {
     const target = e.target as HTMLElement;
     const citationNum = parseInt(target.getAttribute('data-citation') || '0', 10);
@@ -522,4 +529,47 @@ function AnswerWithCitations({
   return (
     <div className="answer font-serif text-[18px] leading-[1.75] text-[var(--color-text)]" dangerouslySetInnerHTML={{ __html: html }} onClick={handleClick} />
   );
+}
+
+// Helper functions (duplicated from page.tsx for self-containment)
+function getBookDotColor(libraryIndex: number): string {
+  const colors = [
+    "var(--color-b0-dot)",
+    "var(--color-b1-dot)",
+    "var(--color-b2-dot)",
+    "var(--color-b3-dot)",
+    "var(--color-b4-dot)",
+  ];
+  return colors[libraryIndex % colors.length];
+}
+
+function getBookChipColor(libraryIndex: number): string {
+  const colors = [
+    "var(--color-b0-chip)",
+    "var(--color-b1-chip)",
+    "var(--color-b2-chip)",
+    "var(--color-b3-chip)",
+    "var(--color-b4-chip)",
+  ];
+  return colors[libraryIndex % colors.length];
+}
+
+function getBookBgColor(libraryIndex: number): string {
+  const colors = [
+    "var(--color-b0-bg)",
+    "var(--color-b1-bg)",
+    "var(--color-b2-bg)",
+    "var(--color-b3-bg)",
+    "var(--color-b4-bg)",
+  ];
+  return colors[libraryIndex % colors.length];
+}
+
+function cleanBookName(name: string): string {
+  return name
+    .replace(/\.pdf$/i, "")
+    .replace(/_/g, " ")
+    .replace(/Timeless Lessons On Wealth Greed And Happiness/gi, "")
+    .replace(/Lessons On Wealth Greed And Happiness/gi, "")
+    .trim();
 }

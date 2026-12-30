@@ -1,21 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  /* Base palette from reference */
-  --color-page: #F6F1E7;
+  /* Base palette — cream / parchment */
+  --color-page: #F5F0E6;
   --color-composer: #FBF8F1;
   --color-selected: #EBE3D2;
-  --color-border: #DDD3C0;
-  --color-border-strong: #D6CCB8;
-  --color-outline: #C9BEA8;
+  --color-border: #D9CFBD;
+  --color-border-strong: #C9BEA8;
+  --color-outline: #BDB19F;
   --color-check-border: #8F8672;
-  --color-ink: #1F1B16;
-  --color-text: #2B261F;
-  --color-text-secondary: #4A4339;
-  --color-text-muted: #6B6256;
+  --color-ink: #1F1C18;
+  --color-text: #3A352E;
+  --color-text-secondary: #5C544A;
+  --color-text-muted: #6B645A;
   --color-accent: #2F5D50;
   --color-on-accent: #FFFFFF;
   --color-danger: #A3321F;
+
+  /* Primary button: dark ink with cream text */
+  --color-primary: #1F1C18;
+  --color-primary-text: #F5F0E6;
 
   /* Book colors by index (1st=green, 2nd=terracotta, 3rd=indigo, 4th=ochre, 5th=plum) */
   --color-b0-dot: #2F5D50;
@@ -116,6 +120,25 @@ body {
   box-shadow: var(--focus-ring);
 }
 
+/* Autofill override — remove yellow browser highlight */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px var(--color-composer) inset !important;
+  -webkit-text-fill-color: var(--color-ink) !important;
+  caret-color: var(--color-ink) !important;
+  border-color: var(--color-border) !important;
+}
+
 /* Custom checkbox styling */
 input[type="checkbox"] {
   appearance: none;
@@ -187,7 +210,7 @@ input[type="checkbox"]:disabled {
   margin-left: -6px;
 }
 
-/* Button outline */
+/* Button outline (secondary) */
 .btn-outline {
   display: flex;
   align-items: center;
@@ -200,6 +223,30 @@ input[type="checkbox"]:disabled {
   background: transparent;
   color: var(--color-ink);
   font: 500 14px var(--font-ui);
+}
+
+/* Primary button — dark ink with cream text */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font: 500 14px var(--font-ui);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Label for sections */
@@ -348,6 +395,58 @@ input[type="checkbox"]:disabled {
   padding: 12px;
   border-radius: 10px;
   border-top-color: transparent;
+}
+
+/* Auth card */
+.auth-card {
+  max-width: 400px;
+  width: 100%;
+  padding: 40px 24px;
+  border-radius: 16px;
+  background: var(--color-composer);
+  border: 1px solid var(--color-border);
+}
+
+.auth-wordmark {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+/* Slide-out drawer (mobile) */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(31, 28, 24, 0.25);
+  backdrop-filter: blur(2px);
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  height: 100dvh;
+  width: 280px;
+  background: var(--color-page);
+  border-right: 1px solid var(--color-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-closed {
+  transform: translateX(-100%);
+  transition: transform 200ms ease-out;
+}
+
+.drawer-open {
+  transform: translateX(0);
+  transition: transform 200ms ease-out;
 }
 
 /* Animations */

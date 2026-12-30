@@ -6,17 +6,18 @@ import type { Book, Conversation } from "@/app/page";
 
 interface SidebarProps {
   isOpen: boolean;
-  onClose: () => void;
   books: Book[];
   selectedBookIds: number[];
   onBookToggle: (bookId: number) => void;
-  onBookUpload: (bookId: number) => void;
+  onBookUpload: () => void;
   conversations: Conversation[];
   activeConversationId: string | null;
   onConversationSelect: (id: string) => void;
   onConversationRename: (id: string, title: string) => void;
   onConversationDelete: (id: string) => void;
   onNewChat: () => void;
+  userEmail: string;
+  onLogout: () => void;
   getBookDotColor: (libraryIndex: number) => string;
   cleanBookName: (name: string) => string;
   getBookAuthor: (name: string) => string;
@@ -24,7 +25,6 @@ interface SidebarProps {
 
 export default function Sidebar({
   isOpen,
-  onClose,
   books,
   selectedBookIds,
   onBookToggle,
@@ -35,6 +35,8 @@ export default function Sidebar({
   onConversationRename,
   onConversationDelete,
   onNewChat,
+  userEmail,
+  onLogout,
   getBookDotColor,
   cleanBookName,
   getBookAuthor,
@@ -74,26 +76,13 @@ export default function Sidebar({
     if (e.key === "Escape") handleRenameCancel();
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const hours = diff / (1000 * 60 * 60);
-    const days = diff / (1000 * 60 * 60 * 24);
-
-    if (hours < 1) return "Just now";
-    if (hours < 24) return `${Math.round(hours)}h ago`;
-    if (days < 7) return `${Math.round(days)}d ago`;
-    return date.toLocaleDateString();
-  };
-
   return (
     <>
       {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 md:hidden animate-fade-in"
-          onClick={onClose}
+          className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm"
+          onClick={() => {}}
           aria-hidden="true"
         />
       )}
@@ -101,7 +90,7 @@ export default function Sidebar({
       {/* Sidebar */}
       <aside
         className={`
-          fixed md:relative left-0 top-0 z-50 h-dvh w-[280px] shrink-0 flex flex-col overflow-hidden
+          fixed md:relative left-0 top-0 z-50 h-[100dvh] w-[280px] shrink-0 flex flex-col overflow-hidden
           border-r border-[var(--color-border)]
           transition-transform duration-200 ease-out
           ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
@@ -109,26 +98,37 @@ export default function Sidebar({
         role="navigation"
         aria-label="Conversations and library"
       >
-        {/* Header */}
-        <div className="flex flex-col items-start p-4 border-b border-[var(--color-border)] shrink-0">
-          <div className="w-full flex items-center gap-2">
-            <span className="text-[28px] font-medium italic font-serif text-[var(--color-ink)] tracking-[-0.01em]">Reading Room</span>
-          </div>
-          <button
-            onClick={onNewChat}
-            className="btn-outline w-full mt-4"
-            aria-label="New chat"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>New chat</span>
-          </button>
+        {/* Header: wordmark */}
+        <div className="flex items-center gap-2 p-4 border-b border-[var(--color-border)] shrink-0">
+          <span className="text-[28px] font-medium italic font-serif text-[var(--color-ink)] tracking-[-0.01em]">
+            Reading Room
+          </span>
         </div>
+
+        {/* New chat */}
+        <button
+          onClick={onNewChat}
+          className="btn-primary w-full mt-4"
+          aria-label="New chat"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New chat</span>
+        </button>
 
         {/* Conversations Section */}
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between px-2 py-2 shrink-0">
+          <div className="flex items-center justify-between px-3 py-2 shrink-0">
             <h3 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
               Conversations
             </h3>
@@ -166,16 +166,14 @@ export default function Sidebar({
                     ) : (
                       <button
                         onClick={() => onConversationSelect(conv.id)}
-                        className={`w-full px-3 py-2.5 rounded-lg text-left text-sm transition-colors ${
-                          isActive
-                            ? "bg-[var(--color-selected)]"
-                            : "hover:bg-[var(--color-page)]"
-                        }`}
+                        className={`w-full px-3 py-2.5 rounded-lg text-left text-sm transition-colors ${isActive ? "bg-[var(--color-selected)]" : "hover:bg-[var(--color-page)]"}`}
                         aria-current={isActive ? "page" : undefined}
                       >
-                        <div className="truncate font-medium text-[var(--color-ink)]">{conv.title}</div>
+                        <div className="truncate font-medium text-[var(--color-ink)]">
+                          {conv.title}
+                        </div>
                         <div className="truncate text-[12px] mt-1 text-[var(--color-text-muted)]">
-                          {formatDate(conv.updatedAt)}
+                          {new Date(conv.updatedAt).toLocaleDateString()}
                         </div>
                       </button>
                     )}
@@ -217,7 +215,7 @@ export default function Sidebar({
 
         {/* Library Section */}
         <div className="border-t border-[var(--color-border)] shrink-0 max-h-[40%] flex flex-col overflow-hidden">
-          <h3 className="px-2 py-2 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider shrink-0">
+          <h3 className="px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider shrink-0">
             Library
           </h3>
 
@@ -234,9 +232,7 @@ export default function Sidebar({
                 return (
                   <label
                     key={book.bookId}
-                    className={`flex cursor-pointer items-center gap-[12px] rounded-lg px-[12px] py-[10px] transition-colors ${
-                      isSelected ? "bg-[var(--color-selected)]" : "hover:bg-[var(--color-page)]"
-                    }`}
+                    className={`flex cursor-pointer items-center gap-[12px] rounded-lg px-[12px] py-[10px] transition-colors ${isSelected ? "bg-[var(--color-selected)]" : "hover:bg-[var(--color-page)]"}`}
                   >
                     <input
                       type="checkbox"
@@ -261,8 +257,26 @@ export default function Sidebar({
           </div>
 
           <div className="p-3 border-t border-[var(--color-border)] shrink-0">
-            <BookUpload onUploaded={onBookUpload} />
+            <button
+              onClick={onBookUpload}
+              className="w-full btn-outline disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Upload PDF
+            </button>
           </div>
+        </div>
+
+        {/* Account row */}
+        <div className="p-3 border-t border-[var(--color-border)] shrink-0 flex items-center gap-2">
+          <span className="truncate text-sm text-[var(--color-text-muted)]" title={userEmail}>
+            {userEmail}
+          </span>
+          <button
+            onClick={onLogout}
+            className="text-xs rounded-lg border border-[var(--color-outline)] bg-transparent px-2.5 py-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-page)] transition-colors"
+          >
+            Sign out
+          </button>
         </div>
       </aside>
     </>
