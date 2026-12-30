@@ -22,9 +22,11 @@ Upload PDFs/books, ask questions about them, and get answers grounded in the boo
 ## Data contract
 
 Defined in `src/prisma/contract.prisma`:
-- `Book` — id, bookName
+- `User` — id, email, name, passwordHash, emailVerified
+- `Session` — id, userId, token, expiresAt
+- `Book` — id, bookName, userId
 - `Chunks` — id, bookId, content, embedding `vector(1536)`
-- `Conversation`, `ConversationBook`, `Message` — chat history with sources
+- `Conversation`, `ConversationBook`, `Message` — chat history with sources, scoped to user
 
 Migrations live in `migrations/app` and `migrations/pgvector` (including `pgvector` extension install). `src/prisma/contract.json` and `contract.d.ts` are committed; regenerate with `npx prisma contract emit` after editing the contract.
 
@@ -58,41 +60,46 @@ Then open `http://localhost:3000`.
 
 Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 
+## Authentication
+
+The app now uses cookie-based session auth:
+
+- `POST /api/auth/register` — create account (email + password, min 8 chars)
+- `POST /api/auth/login` — create session, sets `reading_room_session` cookie
+- `POST /api/auth/logout` — delete session, clear cookie
+- `GET /api/auth/session` — get current user
+
+All data routes (`/api/books`, `/api/ingest`, `/api/ask`, `/api/conversations/*`) require a valid session and scope data to the authenticated user. Passwords are hashed with PBKDF2 (100k iterations, SHA-512).
+
+## Security
+
+The app now has:
+
+- **Cookie-based session auth** — register, login, logout, session routes; all data routes require a valid session.
+- **Per-user scoping** — `Book`, `Conversation`, `Message` are scoped to the authenticated user via `userId`. One user cannot read another's documents.
+- **Rate limiting** — `/api/ingest` (10/min) and `/api/ask` (30/min) per IP.
+- **File validation** — `/api/ingest` checks the PDF header and caps size at 4.5 MB, but accepts any `.pdf`.
+
+Remaining gaps before public exposure:
+
+- **Frontend auth UI** — login/register forms need to be added to the client (the API routes are protected but the UI currently assumes an authenticated session).
+- No OAuth / social login providers.
+
 ## Deployment (Vercel + Neon)
 
 1. Create a Neon Postgres database (with `pgvector` enabled) and get its connection string.
-2. Import this repo into Vercel and connect it to your GitHub branch.
+2. Import this repo into GitHub, then import into Vercel and connect it to your branch.
 3. Add `DATABASE_URL` and `NVIDIA_API_KEY` to the Vercel project environment variables.
 4. Apply the migrations to the empty Neon database before/at deploy (see `migrations/`).
 5. Deploy.
-
-### Vercel-specific limitations (from the code)
-
-- **Uploads:** `/api/ingest` reads the whole PDF into memory and is limited to **4.5 MB** (Vercel serverless payload ceiling). Larger PDFs will fail.
-- **Storage:** nothing is written to local disk; chunks/vectors live in Postgres, which works on Vercel via Neon.
-- **No localhost:** the AI calls go to `https://integrate.api.nvidia.com/v1` (not Ollama/localhost).
-- **Runtime:** embedding/indexing a large book can exceed the 300-second serverless timeout; keep books reasonably sized or move indexing to a background job.
-- **Prisma:** this is Prisma ORM v8 — the contract is committed, so there is no separate `prisma generate` step required at build time.
-
-## Security — read before exposing publicly
-
-The app currently has:
-
-- **No authentication** — anyone can upload, ask, and read.
-- **No rate limiting** on `/api/ingest` or `/api/ask`.
-- **No user isolation** — there is no `User` model; `Book`, `Conversation`, and `Message` are not scoped to a user, so one user can read another's documents. `/api/books` returns every book.
-- **File validation** — `/api/ingest` checks the PDF header and caps size at 4.5 MB, but accepts any `.pdf`.
-
-Add auth, rate limiting, and per-user scoping before exposing the app publicly.
 
 ## Known deployment blockers
 
 Do not deploy publicly until these are resolved:
 
-1. **No authentication / no user isolation.** Anyone can upload, ask, and read. There is no `User` model, so `Book`, `Conversation`, and `Message` are not scoped to a user — one user can read another's documents. `/api/books` returns every book. Add auth + per-user scoping before public exposure (architectural change).
-2. **No rate limiting** on `/api/ingest` or `/api/ask`.
-3. **4.5 MB upload ceiling + possible >300s indexing.** `/api/ingest` reads the whole PDF into memory and Vercel serverless functions cap request payloads at ~4.5 MB; embedding/indexing a large book can also exceed the 300-second serverless timeout. Large books need direct-to-object-storage upload plus a background indexing job (storage/AI change).
-4. **Migrations unverified against a real database.** No local PostgreSQL is available in this environment, so the migrations under `migrations/` have not been applied to an empty test/Neon database. Apply them to an empty Neon DB before deploy — never against a database holding real data.
+1. **Frontend auth UI** — the API routes require authentication, but the client UI (`app/page.tsx`) does not yet have login/register forms or auth state handling. Add these before users can sign in.
+2. **4.5 MB upload ceiling + possible >300s indexing.** `/api/ingest` reads the whole PDF into memory and Vercel serverless functions cap request payloads at ~4.5 MB; embedding/indexing a large book can also exceed the 300-second serverless timeout. Large books need direct-to-object-storage upload plus a background indexing job (storage/AI change).
+3. **Migrations unverified against a real database.** No local PostgreSQL is available in this environment, so the migrations under `migrations/` have not been applied to an empty test/Neon database. Apply them to an empty Neon DB before deploy — never against a database holding real data.
 
 ## Scripts
 
