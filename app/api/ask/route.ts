@@ -2,8 +2,18 @@ import { connection, NextResponse, NextRequest } from "next/server";
 import { db } from "@/src/prisma/db";
 import { gettingResponse, SelectedBook } from "@/app/lib/gettingResponse";
 import { LEVELS, Level } from "@/app/lib/levels";
+import { rateLimit, clientIp } from "@/app/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
+    const ip = clientIp(req);
+    const limit = rateLimit(ip, { max: 30, windowMs: 60_000 });
+    if (!limit.allowed) {
+        return NextResponse.json(
+            { error: "Too many requests. Try again later." },
+            { status: 429, headers: { "Retry-After": String(Math.ceil((limit.reset - Date.now()) / 1000)) } }
+        );
+    }
+
     try {
         const body = await req.json();
         const question = body.question;

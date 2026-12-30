@@ -3,8 +3,18 @@ import { extractPDFText } from "@/app/lib/extractPDFText";
 import { generateEmbeddings } from "@/app/lib/generateEmbedding";
 import { storeChunks } from "@/app/lib/storeChunks";
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimit, clientIp } from "@/app/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
+    const ip = clientIp(req);
+    const limit = rateLimit(ip, { max: 10, windowMs: 60_000 });
+    if (!limit.allowed) {
+        return NextResponse.json(
+            { error: "Too many uploads. Try again later." },
+            { status: 429, headers: { "Retry-After": String(Math.ceil((limit.reset - Date.now()) / 1000)) } }
+        );
+    }
+
     try {
         const buffer = Buffer.from(await req.arrayBuffer());
 
