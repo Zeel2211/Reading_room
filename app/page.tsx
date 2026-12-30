@@ -40,6 +40,77 @@ export type Conversation = {
   messages?: Message[];
 };
 
+// ---------- Auth ----------
+type AuthUser = { id: string; email: string; name?: string | null };
+type AuthMode = "login" | "register";
+
+type AuthFormProps = {
+  authMode: AuthMode;
+  authError: string;
+  onSubmit: (e: React.FormEvent) => void;
+  onToggleMode: () => void;
+};
+
+function AuthForm({ authMode, authError, onSubmit, onToggleMode }: AuthFormProps) {
+  return (
+    <div className="flex h-dvh flex-col items-center justify-center bg-[var(--color-page)] text-[var(--color-ink)] p-4">
+      <div className="w-full max-w-md space-y-4">
+        <h2 className="text-2xl font-semibold text-center">
+          {authMode === "register" ? "Create account" : "Sign in"}
+        </h2>
+        {authError && (
+          <p className="text-sm text-[var(--color-danger)] text-center">{authError}</p>
+        )}
+        <form onSubmit={onSubmit} className="space-y-3">
+          <div>
+            <label className="block text-sm font-medium">Email</label>
+            <input
+              type="email"
+              name="email"
+              required
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium">Password</label>
+            <input
+              type="password"
+              name="password"
+              required
+              minLength={8}
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          {authMode === "register" && (
+            <div>
+              <label className="block text-sm font-medium">Name (optional)</label>
+              <input
+                type="text"
+                name="name"
+                className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          )}
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+          >
+            {authMode === "register" ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <p className="text-sm text-center text-[var(--color-text-muted)]">
+          {authMode === "register"
+            ? "Already have an account? "
+            : "Don't have an account? "}
+          <button onClick={onToggleMode} className="underline hover:text-blue-400">
+            {authMode === "register" ? "Sign in" : "Create account"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 type ActiveConversation = {
   id: string;
   bookIds: number[];
@@ -103,6 +174,86 @@ function getBookAuthor(name: string): string {
 // Inner component that uses useSearchParams - wrapped in Suspense
 function HomeContent() {
   const searchParams = useSearchParams();
+
+  // ---------- Auth state ----------
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [authError, setAuthError] = useState("");
+
+  async function checkSession() {
+    try {
+      const res = await fetch("/api/auth/session");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) setUser(data.user);
+      }
+    } catch {
+      // session check failed - treat as not authenticated
+    } finally {
+      setCheckingSession(false);
+    }
+  }
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const name = formData.get("name") as string;
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, name }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setAuthError(err.error || "Registration failed");
+        return;
+      }
+      await checkSession();
+      setAuthMode("login");
+      setAuthError("");
+    } catch {
+      setAuthError("Registration failed");
+    }
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setAuthError(err.error || "Login failed");
+        return;
+      }
+      await checkSession();
+      setAuthMode("login");
+      setAuthError("");
+    } catch {
+      setAuthError("Login failed");
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    setUser(null);
+    setAuthError("");
+  }
+
   const initialConversationId = searchParams.get("c");
 
   const [books, setBooks] = useState<Book[]>([]);
@@ -178,6 +329,7 @@ function HomeContent() {
   // Initial load - use async IIFE to avoid sync setState in effect
   useEffect(() => {
     (async () => {
+      await checkSession();
       await fetchBooks();
       await fetchConversations();
     })();
@@ -311,6 +463,25 @@ function HomeContent() {
     return getBookDotColor(index);
   };
 
+  // Auth gate: show login/register until authenticated
+  if (checkingSession) {
+    return (
+      <div className="flex h-dvh items-center justify-center bg-[var(--color-page)]">
+        Loading…
+      </div>
+    );
+  }
+  if (!user) {
+    return (
+      <AuthForm
+        authMode={authMode}
+        authError={authError}
+        onSubmit={authMode === "register" ? handleRegister : handleLogin}
+        onToggleMode={() => setAuthMode(authMode === "register" ? "login" : "register")}
+      />
+    );
+  }
+
   // Derive everything from activeConversation (single source of truth)
   const messages = activeConversation?.messages ?? [];
   const selectedBookIds = activeConversation?.bookIds ?? [];
@@ -327,6 +498,20 @@ function HomeContent() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[var(--color-page)]">
+      <div className="flex items-center justify-between px-4 py-2 bg-[var(--color-page)] border-b border-zinc-800">
+        <span className="text-sm font-medium text-[var(--color-ink)]">
+          Reading Room
+        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-[var(--color-text-muted)]">{user?.email}</span>
+          <button
+            onClick={handleLogout}
+            className="text-xs rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-[var(--color-text-muted)] hover:bg-zinc-800"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
       {/* Left Sidebar */}
       <Sidebar
         isOpen={!isMobile}
