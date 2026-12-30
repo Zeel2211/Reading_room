@@ -53,6 +53,13 @@
                   "kind": "scalar"
                 }
               },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "userId": {
                 "nullable": false,
                 "type": {
@@ -101,6 +108,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "status": {
+                  "column": "status"
                 },
                 "userId": {
                   "column": "userId"
@@ -766,6 +776,15 @@
                   },
                   "nullable": false
                 },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ready"
+                  },
+                  "nullable": false
+                },
                 "userId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1325,7 +1344,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1dcfb6afd26df0b4be6779b70dcb8ca2e3818c290c505f593ad3ba67cc84fab8"
+    "storageHash": "fc5f044e1acccb707853ad7f316d5d260374e023bcd79286646b46766108febf"
   },
   "execution": {
     "executionHash": "ee0b2a3f67d49cb9a66e5025d009e5600eeb25717cc2b0c548ab285f1858a189",

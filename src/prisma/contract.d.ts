@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'1dcfb6afd26df0b4be6779b70dcb8ca2e3818c290c505f593ad3ba67cc84fab8'>;
+  StorageHashBase<'fc5f044e1acccb707853ad7f316d5d260374e023bcd79286646b46766108febf'>;
 export type ExecutionHash =
   ExecutionHashBase<'ee0b2a3f67d49cb9a66e5025d009e5600eeb25717cc2b0c548ab285f1858a189'>;
 export type ProfileHash =
@@ -314,6 +314,7 @@ export namespace Models {
   export type public_Book = {
     bookName: FieldOutputTypes['public']['Book']['bookName'];
     id: FieldOutputTypes['public']['Book']['id'];
+    status: FieldOutputTypes['public']['Book']['status'];
     userId: FieldOutputTypes['public']['Book']['userId'];
     chunks: public_Chunks[];
     user: public_User;
@@ -430,6 +431,16 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ready'>;
                   };
                   readonly many: false;
                 };
@@ -907,6 +918,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly userId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -940,6 +955,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly bookName: { readonly column: 'bookName' };
                 readonly id: { readonly column: 'id' };
+                readonly status: { readonly column: 'status' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
