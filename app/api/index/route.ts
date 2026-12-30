@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
             const text = await extractPDFText(buffer);
             const chunks = await chunkText(text);
             const embeddings = await generateEmbeddings(chunks);
-            await storeChunks(bookName, chunks, embeddings, user.id);
+            await storeChunks(bookId, chunks, embeddings);
 
             // Mark as ready
             await db.orm.public.Book

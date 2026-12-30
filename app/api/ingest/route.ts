@@ -1,7 +1,12 @@
 import { chunkText } from "@/app/lib/chunkText";
 import { extractPDFText } from "@/app/lib/extractPDFText";
 import { generateEmbeddings } from "@/app/lib/generateEmbedding";
-import { storeChunks } from "@/app/lib/storeChunks";
+import {
+    createBook,
+    storeChunks,
+    markBookReady,
+    markBookFailed,
+} from "@/app/lib/storeChunks";
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimit, clientIp } from "@/app/lib/rateLimit";
 import { getCurrentUser } from "@/app/lib/auth";
@@ -32,11 +37,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "blobUrl is required" }, { status: 400 });
         }
 
-        const book = await db.orm.public.Book.create({
-            bookName: bookName ?? blobUrl.split("/").pop() ?? "Untitled",
-            userId: user.id,
-            status: "uploading",
-        });
+        const book = await createBook(bookName ?? blobUrl.split("/").pop() ?? "Untitled", user.id);
 
         return NextResponse.json({
             message: "Book record created. Upload PDF to blob storage, then call /api/index.",
@@ -59,20 +60,42 @@ export async function POST(req: NextRequest) {
 
         const bookName = decodeURIComponent(req.headers.get("x-book-name") ?? "Untitled");
 
-        const text = await extractPDFText(buffer);
-        const chunks = await chunkText(text);
-        const embeddings = await generateEmbeddings(chunks);
-        const bookId = await storeChunks(bookName, chunks, embeddings, user.id);
-        console.log("Stored:", bookName, chunks.length, bookId);
+        // Create book record first with indexing status
+        const book = await createBook(bookName, user.id);
 
-        return NextResponse.json({
-            message: "Successfully stored",
-            totalChunks: chunks.length,
-            bookId,
-        });
+        try {
+            const text = await extractPDFText(buffer);
+            const chunks = await chunkText(text);
+            const embeddings = await generateEmbeddings(chunks);
+            await storeChunks(book.id, chunks, embeddings);
+            await markBookReady(book.id);
+
+            console.log("Stored:", bookName, chunks.length, book.id);
+
+            return NextResponse.json({
+                message: "Successfully stored",
+                totalChunks: chunks.length,
+                bookId: book.id,
+            });
+        } catch (error) {
+            // Mark book as failed on embedding or storage error
+            await markBookFailed(book.id);
+
+            const message = error instanceof Error ? error.message : "Something went wrong";
+            console.error("INGESTION ERROR:", { bookId: book.id, bookName, error: message });
+
+            return NextResponse.json(
+                {
+                    error:
+                        message.includes("DEGRADED") || message.includes("embedding")
+                            ? "Embedding service unavailable, try again later"
+                            : message,
+                },
+                { status: 500 }
+            );
+        }
     } catch (error) {
-        console.error("INGESTION ERROR:", error);
-
+        console.error("INGESTION ERROR:", error instanceof Error ? error.message : error);
         return NextResponse.json(
             { error: error instanceof Error ? error.message : "Something went wrong" },
             { status: 500 }
