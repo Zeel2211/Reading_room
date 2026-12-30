@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Room: design reference</title>
+<!--
+  STATIC DESIGN REFERENCE (not app code). Open it in a browser next to the running app and match it.
+  Every colour is a token in :root. Port the tokens and these exact values to the app's Tailwind theme.
+  Shown states: 2 books selected, the "books" popover OPEN, first answer's passages collapsed, second answer's passages expanded.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#F6F1E7; --composer:#FBF8F1; --selected:#EBE3D2;
+  --border:#DDD3C0; --border-strong:#D6CCB8; --outline:#C9BEA8; --check-border:#8F8672;
+  --ink:#1F1B16; --text:#2B261F; --text-secondary:#4A4339; --text-muted:#6B6256;
+  --accent:#2F5D50; --on-accent:#FFFFFF; --danger:#A3321F;
+  /* book colours by index: dot / chip text / chip background */
+  --b0-dot:#2F5D50; --b0-chip:#234A3F; --b0-bg:#DCE8E1;   /* green      (1st book) */
+  --b1-dot:#B5532F; --b1-chip:#8A3B1E; --b1-bg:#F3DDD2;   /* terracotta (2nd book) */
+  --b2-dot:#4A5BA8; --b2-chip:#34437F; --b2-bg:#DEE3F3;   /* indigo     (3rd book) */
+  --b3-dot:#A8731A; --b3-chip:#6F5012; --b3-bg:#F1E4C3;   /* ochre */
+  --b4-dot:#8E4B76; --b4-chip:#6E3459; --b4-bg:#EBD8E4;   /* plum */
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--page);color:var(--ink);font:400 16px/1.5 'Inter',system-ui,sans-serif;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{display:flex;height:100dvh;overflow:hidden}
+
+/* ---------- sidebar ---------- */
+.sidebar{flex:none;width:280px;display:flex;flex-direction:column;gap:20px;padding:24px 20px 20px;border-right:1px solid var(--border);overflow:hidden}
+.brand{font:italic 500 28px/1.1 'Fraunces',serif;letter-spacing:-0.01em}
+.btn-outline{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border:1px solid var(--outline);border-radius:10px;background:transparent;color:var(--ink);font:500 14px 'Inter',sans-serif}
+.label{font:600 11px 'Inter',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted)}
+.section{display:flex;flex-direction:column;gap:8px;min-height:0}
+.section.grow{flex:1}
+.list{display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0}
+.conv{padding:10px 12px;border-radius:10px}
+.conv.active{background:var(--selected)}
+.conv .t{font:500 14px 'Inter',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .d{font:400 12px 'Inter',sans-serif;color:var(--text-muted);margin-top:1px}
+.lib{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px}
+.lib.on{background:var(--selected)}
+.lib .name{font:400 16px/1.25 'Fraunces',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib .by{font:400 12px 'Inter',sans-serif;color:var(--text-muted);margin-top:1px}
+.box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--check-border);display:flex;align-items:center;justify-content:center}
+.box.on{background:var(--accent);border-color:var(--accent)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:36px 56px 24px}
+.col{max-width:740px;margin:0 auto}
+.turn{padding:30px 0;border-bottom:1px solid var(--border)}
+.turn:first-child{padding-top:0}
+.asking{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:400 13px 'Inter',sans-serif;color:var(--text-muted)}
+.pill{padding:4px 10px;border-radius:999px;font:500 13px 'Inter',sans-serif}
+.q{margin:14px 0 8px;font:500 32px/1.2 'Fraunces',serif;letter-spacing:-0.015em;color:var(--ink)}
+.meta{font:400 13px 'Inter',sans-serif;color:var(--text-muted)}
+.answer{margin-top:18px;font:400 18px/1.75 'Fraunces',serif;color:var(--text)}
+.answer p{margin:0 0 18px}
+.answer p:last-child{margin-bottom:0}
+.answer strong{font-weight:600}
+.cite{display:inline-block;margin-left:3px;padding:1px 6px;border-radius:6px;font:600 11px/1.4 'Inter',sans-serif;vertical-align:3px}
+.c0{color:var(--b0-chip);background:var(--b0-bg)} .c1{color:var(--b1-chip);background:var(--b1-bg)}
+
+/* passages disclosure (replaces the right-hand pane) */
+.pbtn{margin-top:18px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-secondary);font:500 13px 'Inter',sans-serif}
+.plist{margin-top:10px}
+.p{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.p .n{flex:none;align-self:flex-start;padding:1px 6px;border-radius:6px;font:600 11px/1.4 'Inter',sans-serif;margin-top:2px}
+.p .src{font:600 12px 'Inter',sans-serif}
+.p .txt{margin-top:2px;font:400 14px/1.55 'Inter',sans-serif;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.p.hl{background:var(--selected);margin:0 -12px;padding:12px;border-radius:10px;border-top-color:transparent}
+
+/* ---------- composer ---------- */
+.cwrap{flex:none;padding:0 56px 24px}
+.composer{position:relative;max-width:740px;margin:0 auto;background:var(--composer);border:1px solid var(--border-strong);border-radius:18px;padding:14px}
+.composer textarea{display:block;width:100%;height:44px;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:400 16px/1.5 'Inter',sans-serif;padding:4px 6px}
+.composer textarea::placeholder{color:var(--text-muted)}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px}
+.cleft{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip-books{display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid var(--outline);border-radius:10px;background:transparent;color:var(--ink);font:500 13px 'Inter',sans-serif}
+.dots{display:flex}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--composer);box-sizing:content-box;display:block}
+.dots i+i{margin-left:-6px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--selected)}
+.seg button{padding:7px 12px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);font:500 13px 'Inter',sans-serif}
+.seg button.on{background:var(--ink);color:var(--page)}
+.send{width:40px;height:40px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+
+/* books popover (opened from the books chip; toggles the same selection as the library) */
+.pop{position:absolute;left:14px;bottom:calc(100% + 8px);width:330px;background:var(--composer);border:1px solid var(--border-strong);border-radius:14px;padding:8px}
+.pop .label{padding:8px 10px 6px}
+.pop .lib{padding:8px 10px}
+.pop .foot{padding:8px 10px 4px;font:400 12px 'Inter',sans-serif;color:var(--text-muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">Reading Room</div>
+
+    <button class="btn-outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+
+    <div class="section grow">
+      <div class="label">Conversations</div>
+      <div class="list">
+        <div class="conv active"><div class="t">Why do people make irrational decisions?</div><div class="d">Just now</div></div>
+        <div class="conv"><div class="t">Explain why compounding is better</div><div class="d">Yesterday</div></div>
+        <div class="conv"><div class="t">What is the main message of Meditations?</div><div class="d">Yesterday</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label">Library</div>
+      <div class="list">
+        <div class="lib on"><span class="box on"><svg width="12" height="12"><use href="#check"/></svg></span><span class="dot" style="background:var(--b0-dot)"></span><div style="min-width:0"><div class="name">The Psychology of Money</div><div class="by">Morgan Housel</div></div></div>
+        <div class="lib on"><span class="box on"><svg width="12" height="12"><use href="#check"/></svg></span><span class="dot" style="background:var(--b1-dot)"></span><div style="min-width:0"><div class="name">Meditations</div><div class="by">Marcus Aurelius</div></div></div>
+        <div class="lib"><span class="box"></span><span class="dot" style="background:var(--b2-dot)"></span><div style="min-width:0"><div class="name">Influence</div><div class="by">Robert Cialdini</div></div></div>
+      </div>
+    </div>
+
+    <button class="btn-outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Upload PDF</button>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <div class="scroll">
+      <div class="col">
+
+        <!-- turn 1: passages collapsed -->
+        <section class="turn">
+          <div class="asking">Asking across <span class="pill" style="color:var(--b0-chip);background:var(--b0-bg)">The Psychology of Money</span><span class="pill" style="color:var(--b1-chip);background:var(--b1-bg)">Meditations</span></div>
+          <h2 class="q">How do these books explain why people make irrational decisions?</h2>
+          <div class="meta">Deep thinking · 30 passages read from 2 books</div>
+          <div class="answer">
+            <p><strong>Both books say people rarely feel irrational from the inside, but they place the cause in different spots.</strong></p>
+            <p>The Psychology of Money points to personal history: people decide using the experiences they happened to live through, so a choice that looks reckless to you can be reasonable to them<span class="cite c0">1</span><span class="cite c0">2</span>.</p>
+            <p>Meditations points to judgment: it is our opinion of events that disturbs us, so examine an impression before you agree with it<span class="cite c1">3</span><span class="cite c1">4</span>.</p>
+          </div>
+          <button class="pbtn" aria-expanded="false">Passages used (4)<svg width="14" height="14"><use href="#chev"/></svg></button>
+        </section>
+
+        <!-- turn 2: passages expanded, citation 3 highlighted -->
+        <section class="turn" style="border-bottom:0">
+          <div class="asking">Asking across <span class="pill" style="color:var(--b0-chip);background:var(--b0-bg)">The Psychology of Money</span><span class="pill" style="color:var(--b1-chip);background:var(--b1-bg)">Meditations</span></div>
+          <h2 class="q">What is the main message of Meditations?</h2>
+          <div class="meta">Thinking · 10 passages read from 1 book</div>
+          <div class="answer">
+            <p>It is a private record of Marcus Aurelius training his mind in right principles ahead of time, so that virtue guides him automatically under pressure<span class="cite c1">1</span>.</p>
+            <p>The book keeps returning to contentment: accept what happens, act well within what you control, and do not wait for an emergency to prepare<span class="cite c1">2</span><span class="cite c1">3</span>.</p>
+          </div>
+          <button class="pbtn" aria-expanded="true">Passages used (3)<svg width="14" height="14" style="transform:rotate(180deg)"><use href="#chev"/></svg></button>
+          <div class="plist">
+            <div class="p"><span class="n c1">1</span><div><div class="src" style="color:var(--b1-chip)">Meditations</div><div class="txt">Passage on training the mind in right principles beforehand so that action follows without effort when it matters.</div></div></div>
+            <div class="p"><span class="n c1">2</span><div><div class="src" style="color:var(--b1-chip)">Meditations</div><div class="txt">Passage on persuading yourself that all present things add to your content and that the future will do well.</div></div></div>
+            <div class="p hl"><span class="n c1">3</span><div><div class="src" style="color:var(--b1-chip)">Meditations</div><div class="txt">Passage on not waiting for an emergency to prepare, and keeping reason and duty aligned each day.</div></div></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- composer -->
+    <div class="cwrap">
+      <div class="composer">
+
+        <!-- books popover, OPEN: toggles the same selection as the Library list -->
+        <div class="pop" role="dialog" aria-label="Choose books">
+          <div class="label">Books for this chat</div>
+          <div class="lib on"><span class="box on"><svg width="12" height="12"><use href="#check"/></svg></span><span class="dot" style="background:var(--b0-dot)"></span><div class="name" style="font-size:15px">The Psychology of Money</div></div>
+          <div class="lib on"><span class="box on"><svg width="12" height="12"><use href="#check"/></svg></span><span class="dot" style="background:var(--b1-dot)"></span><div class="name" style="font-size:15px">Meditations</div></div>
+          <div class="lib"><span class="box"></span><span class="dot" style="background:var(--b2-dot)"></span><div class="name" style="font-size:15px">Influence</div></div>
+          <div class="foot">2 selected</div>
+        </div>
+
+        <textarea placeholder="Ask something about the selected books…" aria-label="Question"></textarea>
+        <div class="crow">
+          <div class="cleft">
+            <button class="chip-books" aria-haspopup="dialog" aria-expanded="true"><span class="dots"><i style="background:var(--b0-dot)"></i><i style="background:var(--b1-dot)"></i></span>2 books<svg width="14" height="14"><use href="#chev"/></svg></button>
+            <div class="seg" role="group" aria-label="Thinking level">
+              <button>Summary</button><button class="on">Thinking</button><button>High</button><button>Deep</button>
+            </div>
+          </div>
+          <button class="send" aria-label="Send question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>

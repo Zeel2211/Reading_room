@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  devIndicators: false,
+  serverExternalPackages: ['pdf-parse', '@napi-rs/canvas'],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

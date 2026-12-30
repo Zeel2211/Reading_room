@@ -1,0 +1,330 @@
+[
+  {
+    "id": "table.Book",
+    "label": "Create table \"Book\"",
+    "summary": "Creates table \"Book\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Book"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Book\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Book\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Book\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Book\"",
+        "sql": "CREATE TABLE \"public\".\"Book\" (\n  \"bookName\" text NOT NULL,\n  \"id\" SERIAL NOT NULL\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Book\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Book\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Book\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.Chunks.bookId",
+    "label": "Add column bookId to Chunks",
+    "summary": "Adds column bookId to table Chunks",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "bookId",
+        "table": "Chunks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"bookId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chunks",
+          "bookId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"bookId\" on \"Chunks\""
+        }
+      },
+      {
+        "description": "ensure table \"Chunks\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Chunks\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Chunks",
+            "column": "bookId",
+            "reason": "newField"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"bookId\"",
+        "sql": "ALTER TABLE \"public\".\"Chunks\" ADD COLUMN \"bookId\" int4 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"bookId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chunks",
+          "bookId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"bookId\" on \"Chunks\""
+        }
+      },
+      {
+        "description": "verify column \"bookId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Chunks",
+          "bookId",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"bookId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Chunks",
+          "bookId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Book.Book_id_key",
+    "label": "Add unique constraint on \"Book\" (id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Book_id_key",
+        "table": "Book"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Book_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Book_id_key",
+          "public",
+          "\"public\".\"Book\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Book_id_key\" on \"Book\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Book_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"Book\" ADD CONSTRAINT \"Book_id_key\" UNIQUE (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Book_id_key\" exists on (id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Book_id_key",
+          "public",
+          "\"public\".\"Book\"",
+          "u",
+          "[\"id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Chunks.Chunks_id_key",
+    "label": "Add unique constraint on \"Chunks\" (id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Chunks_id_key",
+        "table": "Chunks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Chunks_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chunks_id_key",
+          "public",
+          "\"public\".\"Chunks\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Chunks_id_key\" on \"Chunks\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Chunks_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"Chunks\" ADD CONSTRAINT \"Chunks_id_key\" UNIQUE (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Chunks_id_key\" exists on (id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Chunks_id_key",
+          "public",
+          "\"public\".\"Chunks\"",
+          "u",
+          "[\"id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Chunks.Chunks_bookId_idx_3eec38a3",
+    "label": "Create index \"Chunks_bookId_idx_3eec38a3\" on \"Chunks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Chunks_bookId_idx_3eec38a3",
+        "table": "Chunks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Chunks_bookId_idx_3eec38a3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Chunks_bookId_idx_3eec38a3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Chunks_bookId_idx_3eec38a3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Chunks_bookId_idx_3eec38a3\"",
+        "sql": "CREATE INDEX \"Chunks_bookId_idx_3eec38a3\" ON \"public\".\"Chunks\" (\"bookId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Chunks_bookId_idx_3eec38a3\" exists on \"Chunks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Chunks_bookId_idx_3eec38a3\"",
+          "i",
+          "I",
+          "\"public\".\"Chunks\"",
+          "btree",
+          "[\"bookId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Chunks.Chunks_bookId_fkey",
+    "label": "Add foreign key \"Chunks_bookId_fkey\" on \"Chunks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Chunks_bookId_fkey",
+        "table": "Chunks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Chunks_bookId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chunks_bookId_fkey",
+          "public",
+          "\"public\".\"Chunks\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Chunks_bookId_fkey\" on \"Chunks\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Chunks_bookId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Chunks\"\nADD CONSTRAINT \"Chunks_bookId_fkey\"\nFOREIGN KEY (\"bookId\")\nREFERENCES \"public\".\"Book\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Chunks_bookId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Chunks_bookId_fkey",
+          "public",
+          "\"public\".\"Chunks\"",
+          "f",
+          "[\"bookId\"]",
+          "\"public\".\"Book\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+// use prisma-8
+types {
+  Embedding1536 = pgvector.Vector(1536)
+}
+
+model Book {
+  id       Int    @unique @default(autoincrement())
+  bookName String
+}
+
+model Chunks {
+  id        Int           @unique @default(autoincrement())
+  bookId    Int
+  content   String
+  embedding Embedding1536
+  book      Book          @relation(fields: [bookId], references: [id])
+}
+
+model Conversation {
+  id        String   @id @onCreate(uuid())
+  title     String
+  createdAt DateTime @onCreate(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+  messages  Message[]
+  books     ConversationBook[]
+}
+
+model ConversationBook {
+  id             Int          @unique @default(autoincrement())
+  conversationId String
+  bookId         Int
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  book           Book         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, bookId])
+}
+
+model Message {
+  id             Int        @unique @default(autoincrement())
+  conversationId String
+  role           String     // "user" | "assistant"
+  content        String
+  level          String?    // thinking level used for the answer
+  sources        Json?      // [{n, bookId, bookName, chunkId, content}]
+  createdAt      DateTime   @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
